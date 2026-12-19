@@ -193,7 +193,6 @@ void RegexPopup::rebuild(bool toBottom) {
     }
     this->updateMarks();
 
-    // the popup's touch blocker eats the new buttons otherwise
     handleTouchPriority(this);
 }
 

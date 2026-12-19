@@ -36,6 +36,9 @@
 			"required": true
 		}
 	},
+	"links":{
+		"source": "https://github.com/Supernova3339/GatekeeperGeodeMod"
+	},
 	"settings": {
 		"title-general": {
 			"type": "custom:fryy_55.amber/wide-title",

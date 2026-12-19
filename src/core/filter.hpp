@@ -34,7 +34,6 @@ struct Decision {
     bool regex = false;
 };
 
-// everything judge needs, copied on the main thread so the regex work can run elsewhere
 struct Rules {
     bool enabled = false;
     std::vector<std::string> skip;
@@ -47,6 +46,5 @@ struct Rules {
 
 [[nodiscard]] Rules snapshot();
 
-// safe off the main thread, only touches what it's given
 [[nodiscard]] Decision judge(Rules const& rules, std::string const& name, std::string const& message);
 }

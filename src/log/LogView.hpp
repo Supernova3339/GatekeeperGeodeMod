@@ -1,9 +1,9 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
-#include <Geode/utils/async.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
+#include "../core/delay.hpp"
 #include "../data/history.hpp"
 
 class LogView final : public cocos2d::CCNode, public UserInfoDelegate {
@@ -19,8 +19,8 @@ class LogView final : public cocos2d::CCNode, public UserInfoDelegate {
     bool m_fetching = false;
     bool m_blocking = false;
     size_t m_answered = 0;
-    geode::async::TaskHolder<> m_fetchTimer;
-    geode::async::TaskHolder<> m_giveUpTimer;
+    delay::Timer m_fetchTimer;
+    delay::Timer m_giveUpTimer;
 
     bool init(cocos2d::CCSize size);
     void rebuild();

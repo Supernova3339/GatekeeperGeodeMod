@@ -1,13 +1,13 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
-#include <Geode/utils/async.hpp>
 #include <fryy_55.amber/classes/QuickNotification.hpp>
 
 #include <vector>
 
 #include "../data/history.hpp"
 #include "api.hpp"
+#include "delay.hpp"
 
 class AutoAccept final : public UserInfoDelegate, public FriendRequestDelegate {
 public:
@@ -49,14 +49,15 @@ private:
     bool m_calling = false;
     // use amber as we don't need a queue for notifications
     geode::Ref<amber::QuickNotification> m_progress;
-    geode::async::TaskHolder<> m_timer;
-    geode::async::TaskHolder<> m_poll;
-    geode::async::TaskHolder<std::vector<Request>> m_judge;
+    delay::Timer m_timer;
+    delay::Timer m_poll;
+    int m_batch = 0;
 
     AutoAccept();
 
     void armPoll();
-    void next(Step step, float delay);
+    void judged(std::vector<Request> kept, size_t count, bool more);
+    void next(Step step, float wait);
     void run();
     void fetchPage();
     void showProgress();

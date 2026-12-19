@@ -11,7 +11,6 @@ class Guard {
     std::deque<asp::time::Instant> m_hits;
 
 public:
-    // true if this press is too soon after the last few, otherwise counts it
     bool tooFast();
 };
 }

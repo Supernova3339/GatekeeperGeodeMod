@@ -1,9 +1,8 @@
 #include "AutoAccept.hpp"
 
-#include <arc/time/Sleep.hpp>
-
 #include <algorithm>
 #include <ctime>
+#include <thread>
 #include <utility>
 
 #include "../data/prefs.hpp"
@@ -11,7 +10,6 @@
 #include "filter.hpp"
 
 using namespace geode::prelude;
-using asp::time::Duration;
 using history::Entry;
 
 // 2.5s between requests so we don't get ratelimited - thanks dankmeme!
@@ -20,8 +18,7 @@ constexpr float firstDelay = 0.6f;
 constexpr int pageSize = 10;
 constexpr int64_t minPollMinutes = 5;
 
-// regex can be slow, so this runs on a worker and only touches what it's given
-static arc::Future<std::vector<AutoAccept::Request>> judgeAll(filter::Rules rules, std::vector<AutoAccept::Request> found) {
+static std::vector<AutoAccept::Request> judgeAll(filter::Rules const& rules, std::vector<AutoAccept::Request> found) {
     std::vector<AutoAccept::Request> kept;
     for (auto& request : found) {
         auto decision = filter::judge(rules, request.who.name, request.who.message);
@@ -32,7 +29,7 @@ static arc::Future<std::vector<AutoAccept::Request>> judgeAll(filter::Rules rule
         request.deny = decision.verdict == filter::Verdict::Deny;
         kept.push_back(std::move(request));
     }
-    co_return kept;
+    return kept;
 }
 
 static float pollSeconds() {
@@ -52,7 +49,7 @@ bool AutoAccept::isRunning() const { return m_running; }
 bool AutoAccept::isCalling() const { return m_calling; }
 
 void AutoAccept::armPoll() {
-    m_poll.spawn(arc::sleep(Duration::fromSecsF32(pollSeconds())), [this] {
+    m_poll.after(pollSeconds(), [this] {
         this->armPoll();
         if (!prefs::pollMinutes() || !prefs::automatic()) { return; }
 
@@ -61,9 +58,9 @@ void AutoAccept::armPoll() {
     });
 }
 
-void AutoAccept::next(Step step, float delay) {
+void AutoAccept::next(Step step, float wait) {
     m_step = step;
-    m_timer.spawn(arc::sleep(Duration::fromSecsF32(delay)), [this] { this->run(); });
+    m_timer.after(wait, [this] { this->run(); });
 }
 
 void AutoAccept::run() {
@@ -216,7 +213,7 @@ void AutoAccept::stop() {
     }
 
     m_timer.cancel();
-    m_judge.cancel();
+    m_batch++;
     m_pending.clear();
     m_step = Step::Idle;
     m_total = 0;
@@ -283,26 +280,35 @@ void AutoAccept::loadFRequestsFinished(CCArray* scores, char const*) {
     bool more = scores->count() >= pageSize && m_seen < m_total;
     auto count = found.size();
 
-    m_judge.spawn(judgeAll(filter::snapshot(), std::move(found)), [this, more, count](std::vector<Request> kept) {
-        prefs::trace("skipped {} requests, your settings say so", count - kept.size());
-        for (auto& request : kept) { m_pending.push_back(std::move(request)); }
+    int batch = ++m_batch;
+    std::thread([this, batch, count, more, rules = filter::snapshot(), found = std::move(found)]() mutable {
+        auto kept = judgeAll(rules, std::move(found));
+        queueInMainThread([this, batch, count, more, kept = std::move(kept)]() mutable {
+            if (batch != m_batch) { return; }
+            this->judged(std::move(kept), count, more);
+        });
+    }).detach();
+}
 
-        if (more) {
-            m_page++;
-            this->next(Step::Fetch, requestDelay);
-            return;
-        }
+void AutoAccept::judged(std::vector<Request> kept, size_t count, bool more) {
+    prefs::trace("skipped {} requests, your settings say so", count - kept.size());
+    for (auto& request : kept) { m_pending.push_back(std::move(request)); }
 
-        prefs::trace("found {} requests to handle, going {} seconds apart", m_pending.size(), requestDelay);
+    if (more) {
+        m_page++;
+        this->next(Step::Fetch, requestDelay);
+        return;
+    }
 
-        if (m_pending.empty()) {
-            this->stop();
-            return;
-        }
+    prefs::trace("found {} requests to handle, going {} seconds apart", m_pending.size(), requestDelay);
 
-        this->showProgress();
-        this->next(Step::Accept, firstDelay);
-    });
+    if (m_pending.empty()) {
+        this->stop();
+        return;
+    }
+
+    this->showProgress();
+    this->next(Step::Accept, firstDelay);
 }
 
 void AutoAccept::loadFRequestsFailed(char const*, GJErrorCode code) {

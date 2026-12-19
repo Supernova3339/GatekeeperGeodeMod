@@ -5,7 +5,6 @@
 #include <ctime>
 #include <unordered_set>
 
-#include <arc/time/Sleep.hpp>
 
 #include "../core/accept.hpp"
 #include "../data/prefs.hpp"
@@ -13,7 +12,6 @@
 #include "MessagePopup.hpp"
 
 using namespace geode::prelude;
-using asp::time::Duration;
 using history::Entry;
 
 constexpr float rowHeight = 40.f;
@@ -139,7 +137,7 @@ void LogView::load(bool block) {
         auto id = m_entries[i].accountID;
         if (id > 0 && !known.contains(id)) { m_blocking = true; }
     }
-    if (m_blocking) { m_giveUpTimer.spawn(arc::sleep(Duration::fromSecsF32(giveUpSeconds)), [this] { this->giveUp(); }); }
+    if (m_blocking) { m_giveUpTimer.after(giveUpSeconds, [this] { this->giveUp(); }); }
 
     m_queue.clear();
     for (auto const& entry : m_entries) {
@@ -193,7 +191,7 @@ void LogView::afterFetch() {
     m_fetching = false;
     m_answered++;
     this->updateLoading();
-    m_fetchTimer.spawn(arc::sleep(Duration::fromSecsF32(fetchDelay)), [this] { this->fetchNext(); });
+    m_fetchTimer.after(fetchDelay, [this] { this->fetchNext(); });
 }
 
 void LogView::getUserInfoFinished(GJUserScore* score) {
