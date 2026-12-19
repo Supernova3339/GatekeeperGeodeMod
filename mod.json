@@ -1,0 +1,213 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "superdev.help-me-i-have-too-many-friends-and-they-keep-on-coming",
+	"name": "Gatekeeper",
+	"version": "v1.0.0",
+	"developer": "Supernova3339",
+	"description": "Utiliy for all things friends related.",
+	"tags": [
+		"online",
+		"utility"
+	],
+	"resources": {
+		"spritesheets": {
+			"GatekeeperSheet": [
+				"resources/*.png"
+			]
+		}
+	},
+	"dependencies": {
+		"geode.node-ids": {
+			"version": ">=1.25.1",
+			"required": true
+		},
+		"fryy_55.amber": {
+			"version": ">=3.0.0",
+			"required": true
+		},
+		"hiimjasmine00.optional_settings": {
+			"version": ">=v3.0.1",
+			"required": true
+		}
+	},
+	"settings": {
+		"title-general": {
+			"type": "custom:fryy_55.amber/wide-title",
+			"name": "<cb>General</c>"
+		},
+		"log-only": {
+			"type": "bool",
+			"name": "Log Only Mode",
+			"description": "Nothing gets accepted or denied for you, the mod only keeps the <cy>Request Log</c> (even for the ones you accept yourself)!",
+			"default": false
+		},
+		"with-message": {
+			"type": "string",
+			"name": "Requests With Message",
+			"description": "What happens to requests that came with a message: <cy>Skip</c> leaves them for you, <cy>Deny</c> shoos them away. Any regex rules configured will come before this.",
+			"default": "Accept",
+			"one-of": [
+				"Accept",
+				"Skip",
+				"Deny"
+			],
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"no-message": {
+			"type": "string",
+			"name": "Requests Without Message",
+			"description": "<cy>Skip</c> leaves them for you, <cy>Deny</c> will decline them.",
+			"default": "Accept",
+			"one-of": [
+				"Accept",
+				"Skip",
+				"Deny"
+			],
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"show-notification": {
+			"type": "bool",
+			"name": "Show Progress Notification",
+			"description": "A little pop-up while requests get handled!",
+			"default": true,
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"space-net": {
+			"type": "custom:spacer",
+			"height": 12
+		},
+		"title-net": {
+			"type": "custom:fryy_55.amber/wide-title",
+			"name": "<cb>Networking</c>"
+		},
+		"poll-enabled": {
+			"type": "bool",
+			"name": "Check Again While Open",
+			"description": "Keeps sniffing for new requests while the game is open, not just on startup.",
+			"default": true,
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"poll-minutes": {
+			"type": "int",
+			"name": "Check Every (Minutes)",
+			"description": "Time between checks. 5 at the least, so the servers don't get angry at you!",
+			"default": 10,
+			"min": 5,
+			"max": 120,
+			"enable-if": "poll-enabled && !log-only",
+			"enable-if-description": "Needs Check Again While Open on, and Log Only Mode off!"
+		},
+		"api-url": {
+			"type": "custom:hiimjasmine00.optional_settings/optional-string",
+			"name": "Ask My Own API",
+			"description": "Asks a server of yours before handling each request. Off until you say so :3 It gets a <cy>POST</c> with <cy>accountID</c>, <cy>requestID</c>, <cy>username</c> and <cy>message</c>. Reply <cg>true</c> to accept, anything else (or 10 seconds of silence) leaves it be.",
+			"default": "",
+			"default-enabled": false,
+			"match": "^(https?://\\S+)?$",
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"api-header": {
+			"type": "custom:hiimjasmine00.optional_settings/optional-string",
+			"name": "API Header",
+			"description": "Sent with every call to your API, like <cy>Authorization: Bearer abc123</c>, so only you can talk to it.",
+			"default": "",
+			"default-enabled": false,
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"api-deny": {
+			"type": "bool",
+			"name": "Deny When API Says No",
+			"description": "A clear <cy>false</c> from your API denies instead of leaving it. Errors and timeouts never deny!",
+			"default": false,
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"space-filter": {
+			"type": "custom:spacer",
+			"height": 12
+		},
+		"title-filter": {
+			"type": "custom:fryy_55.amber/wide-title",
+			"name": "<cb>Automation</c>"
+		},
+		"filters-enabled": {
+			"type": "bool",
+			"name": "Use Regex Filters",
+			"description": "Turns on the lists below. <cg>Regexes</c> bite when they're wrong, so it's off until you say so :3",
+			"default": false,
+			"enable-if": "!log-only",
+			"enable-if-description": "Log Only Mode is on, paws off!"
+		},
+		"skip-patterns": {
+			"type": "custom:regex-list",
+			"name": "Skip Patterns",
+			"description": "Matches stay in your requests for you to judge. Skip always wins. Example: <cy>^rob(top)?$|(staff|mod) .*team|gd\\.dev$</c>",
+			"example": "^rob(top)?$|(staff|mod) .*team|gd\\.dev$",
+			"enable-if": "filters-enabled && !log-only",
+			"enable-if-description": "Needs Regex Filters on, and Log Only Mode off!",
+			"default": []
+		},
+		"accept-patterns": {
+			"type": "custom:regex-list",
+			"name": "Accept Patterns",
+			"description": "Once there's one, only matches get accepted. The rest follow <cy>Unmatched Requests</c>. Example: <cy>^i (love|make) .*levels?$|(demon|layout)s?|geode\\.dev</c>",
+			"example": "^i (love|make) .*levels?$|(demon|layout)s?|geode\\.dev",
+			"enable-if": "filters-enabled && !log-only",
+			"enable-if-description": "Needs Regex Filters on, and Log Only Mode off!",
+			"default": []
+		},
+		"deny-patterns": {
+			"type": "custom:regex-list",
+			"name": "Deny Patterns",
+			"description": "Matches get denied, unless a skip pattern grabs them first. Example: <cy>sub4sub|free .*(stars?|icons?|orbs)|discord\\.gg/.*$</c>",
+			"example": "sub4sub|free .*(stars?|icons?|orbs)|discord\\.gg/.*$",
+			"enable-if": "filters-enabled && !log-only",
+			"enable-if-description": "Needs Regex Filters on, and Log Only Mode off!",
+			"default": []
+		},
+		"accept-miss": {
+			"type": "string",
+			"name": "Unmatched Requests",
+			"description": "What happens to requests no accept pattern catches. <cy>Skip</c> leaves them, <cy>Deny</c> shoos them away.",
+			"default": "Skip",
+			"one-of": [
+				"Skip",
+				"Deny"
+			],
+			"enable-if": "filters-enabled && !log-only",
+			"enable-if-description": "Needs Regex Filters on, and Log Only Mode off!"
+		},
+		"space-debug": {
+			"type": "custom:spacer",
+			"height": 12
+		},
+		"title-debug": {
+			"type": "custom:fryy_55.amber/wide-title",
+			"name": "<cb>Debugging</c>"
+		},
+		"debug-logs": {
+			"type": "bool",
+			"name": "Explain Decisions in the Log",
+			"description": "Writes down who got accepted, denied or skipped, and why. Only geode developers can see it :3",
+			"default": false
+		},
+		"example-log": {
+			"type": "bool",
+			"name": "Show Example Log",
+			"description": "Used for UI development. Only affects display, hides any actual activity.",
+			"default": false
+		}
+	}
+}
