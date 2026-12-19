@@ -19,6 +19,13 @@ public:
     [[nodiscard]] std::optional<std::string> find(std::string const& text) const;
 };
 
+enum class Outcome { Empty, Hit, Miss };
+
+struct Cache {
+    Patterns patterns;
+    std::vector<std::string> sources;
+};
+
 enum class Verdict { Accept, Skip, Deny };
 
 struct Decision {
@@ -27,5 +34,19 @@ struct Decision {
     bool regex = false;
 };
 
-[[nodiscard]] Decision judge(std::string const& name, std::string const& message);
+// everything judge needs, copied on the main thread so the regex work can run elsewhere
+struct Rules {
+    bool enabled = false;
+    std::vector<std::string> skip;
+    std::vector<std::string> accept;
+    std::vector<std::string> deny;
+    std::string acceptMiss;
+    std::string noMessage;
+    std::string withMessage;
+};
+
+[[nodiscard]] Rules snapshot();
+
+// safe off the main thread, only touches what it's given
+[[nodiscard]] Decision judge(Rules const& rules, std::string const& name, std::string const& message);
 }

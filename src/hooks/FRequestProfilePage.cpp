@@ -21,7 +21,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
         bool loading = false;
         CCObject* refreshListener = nullptr;
         SEL_MenuHandler refreshSelector = nullptr;
-        CCMenuItemSpriteExtra* trash = nullptr;
+        Button* trash = nullptr;
         std::string oldLabel;
         std::string oldTitle;
         std::string oldSearch;
@@ -128,7 +128,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
 
         auto sprite = CCSprite::createWithSpriteFrameName("GJ_trashBtn_001.png");
         limitNodeSize(sprite, m_refreshButton->getContentSize(), 1.f, .1f);
-        auto trash = CCMenuItemExt::createSpriteExtra(sprite, [this](auto) { this->askClear(); });
+        auto trash = Button::createWithNode(sprite, [this](Button*) { this->askClear(); });
 
         auto menu = CCMenu::create();
         menu->setID("bottom-left-menu"_spr);

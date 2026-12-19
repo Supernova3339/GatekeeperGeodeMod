@@ -9,12 +9,8 @@ struct Looks {
     cocos2d::CCSprite* on = nullptr;
     cocos2d::CCSprite* off = nullptr;
 
-    explicit operator bool() const { return holder != nullptr; }
-
-    void setLit(bool lit) const {
-        on->setVisible(lit);
-        off->setVisible(!lit);
-    }
+    explicit operator bool() const;
+    void setLit(bool lit) const;
 };
 
 [[nodiscard]] Looks createLooks(std::string const& frame);

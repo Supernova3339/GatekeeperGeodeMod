@@ -2,6 +2,7 @@
 
 #include "../data/prefs.hpp"
 #include "../ui/notify.hpp"
+#include "Counter.hpp"
 #include "accept.hpp"
 
 using namespace geode::prelude;
@@ -44,40 +45,6 @@ static void warn() {
     );
 }
 
-// if we have no requests, it is safe to skip the welcome pop-up!
-class Counter final : public CCObject, public UserInfoDelegate {
-    void detach() {
-        auto glm = GameLevelManager::get();
-        if (glm->m_userInfoDelegate == this) { glm->m_userInfoDelegate = nullptr; }
-    }
-
-    void getUserInfoFinished(GJUserScore* score) override {
-        if (score->m_accountID != GJAccountManager::get()->m_accountID) { return; }
-        this->detach();
-
-        if (score->m_friendReqCount > 0) {
-            warn();
-            return;
-        }
-        // if user has no requests, mark pop-up as shown
-        Mod::get()->setSavedValue(prefs::saved::welcomed, true);
-    }
-
-    void getUserInfoFailed(int) override {
-        this->detach();
-        asked = false;
-    }
-
-    void userInfoChanged(GJUserScore*) override {}
-
-public:
-    void ask() {
-        auto glm = GameLevelManager::get();
-        glm->m_userInfoDelegate = this;
-        glm->getGJUserInfo(GJAccountManager::get()->m_accountID);
-    }
-};
-
 void welcome::maybeShow() {
     if (asked || prefs::welcomed() || prefs::logOnly()) { return; }
     if (GJAccountManager::get()->m_accountID <= 0) { return; }
@@ -89,5 +56,17 @@ void welcome::maybeShow() {
     }
 
     static auto counter = new Counter();
-    counter->ask();
+    counter->ask([](int pending) {
+        if (pending < 0) {
+            asked = false;
+            return;
+        }
+
+        if (pending > 0) {
+            warn();
+            return;
+        }
+        // if user has no requests, mark pop-up as shown
+        Mod::get()->setSavedValue(prefs::saved::welcomed, true);
+    });
 }

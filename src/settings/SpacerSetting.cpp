@@ -11,9 +11,21 @@ Result<std::shared_ptr<SettingV3>> SpacerSetting::parse(std::string key, std::st
     return root.ok(std::static_pointer_cast<SettingV3>(ret));
 }
 
+float SpacerSetting::getHeight() const { return m_height; }
+
+bool SpacerSetting::load(matjson::Value const&) { return true; }
+bool SpacerSetting::save(matjson::Value&) const { return true; }
+bool SpacerSetting::isDefaultValue() const { return true; }
+void SpacerSetting::reset() {}
+
 SettingNodeV3* SpacerSetting::createNode(float width) {
     return SpacerSettingNode::create(std::static_pointer_cast<SpacerSetting>(shared_from_this()), width);
 }
+
+void SpacerSettingNode::onCommit() {}
+void SpacerSettingNode::onResetToDefault() {}
+bool SpacerSettingNode::hasUncommittedChanges() const { return false; }
+bool SpacerSettingNode::hasNonDefaultValue() const { return false; }
 
 bool SpacerSettingNode::init(std::shared_ptr<SpacerSetting> setting, float width) {
     if (!SettingNodeV3::init(setting, width)) { return false; }

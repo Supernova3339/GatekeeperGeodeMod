@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
+#include <Geode/utils/async.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include "../data/history.hpp"
@@ -18,20 +19,22 @@ class LogView final : public cocos2d::CCNode, public UserInfoDelegate {
     bool m_fetching = false;
     bool m_blocking = false;
     size_t m_answered = 0;
+    geode::async::TaskHolder<> m_fetchTimer;
+    geode::async::TaskHolder<> m_giveUpTimer;
 
     bool init(cocos2d::CCSize size);
     void rebuild();
     cocos2d::CCNode* createCell(history::Entry const& entry, float width, bool odd);
-    void fetchNext(float);
+    void fetchNext();
     void updateLoading();
-    void giveUp(float);
+    void giveUp();
     void afterFetch();
     void load(bool block);
     size_t visibleRows() const;
 
     void getUserInfoFinished(GJUserScore* score) override;
     void getUserInfoFailed(int id) override;
-    void userInfoChanged(GJUserScore*) override {}
+    void userInfoChanged(GJUserScore*) override;
 
 public:
     ~LogView() override;

@@ -9,7 +9,7 @@ class RegexSetting final : public geode::SettingBaseValueV3<std::vector<std::str
 public:
     static geode::Result<std::shared_ptr<geode::SettingV3>> parse(std::string key, std::string modID, matjson::Value const& json);
 
-    std::string const& getExample() const { return m_example; }
+    std::string const& getExample() const;
 
     geode::SettingNodeV3* createNode(float width) override;
 };

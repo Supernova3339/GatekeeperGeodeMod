@@ -5,12 +5,15 @@
 #include <ctime>
 #include <unordered_set>
 
+#include <arc/time/Sleep.hpp>
+
 #include "../core/accept.hpp"
 #include "../data/prefs.hpp"
 #include "../ui/palette.hpp"
 #include "MessagePopup.hpp"
 
 using namespace geode::prelude;
+using asp::time::Duration;
 using history::Entry;
 
 constexpr float rowHeight = 40.f;
@@ -117,14 +120,14 @@ void LogView::reload() {
     this->load(false);
 }
 
-void LogView::giveUp(float) {
+void LogView::giveUp() {
     m_blocking = false;
     this->updateLoading();
 }
 
 void LogView::load(bool block) {
-    this->unschedule(schedule_selector(LogView::fetchNext));
-    this->unschedule(schedule_selector(LogView::giveUp));
+    m_fetchTimer.cancel();
+    m_giveUpTimer.cancel();
     m_answered = 0;
     m_entries = history::load();
     this->rebuild();
@@ -136,7 +139,7 @@ void LogView::load(bool block) {
         auto id = m_entries[i].accountID;
         if (id > 0 && !known.contains(id)) { m_blocking = true; }
     }
-    if (m_blocking) { this->scheduleOnce(schedule_selector(LogView::giveUp), giveUpSeconds); }
+    if (m_blocking) { m_giveUpTimer.spawn(arc::sleep(Duration::fromSecsF32(giveUpSeconds)), [this] { this->giveUp(); }); }
 
     m_queue.clear();
     for (auto const& entry : m_entries) {
@@ -144,7 +147,7 @@ void LogView::load(bool block) {
         if (m_queue.size() >= maxFetches) { break; }
         m_queue.push_back(entry.accountID);
     }
-    this->fetchNext(0.f);
+    this->fetchNext();
 }
 
 bool LogView::isLoading() const {
@@ -161,7 +164,7 @@ void LogView::updateLoading() {
     if (m_onLoading) { m_onLoading(loading); }
 }
 
-void LogView::fetchNext(float) {
+void LogView::fetchNext() {
     if (m_queue.empty() || auto_accept::isRunning()) {
         m_queue.clear();
         m_fetching = false;
@@ -190,7 +193,7 @@ void LogView::afterFetch() {
     m_fetching = false;
     m_answered++;
     this->updateLoading();
-    this->scheduleOnce(schedule_selector(LogView::fetchNext), fetchDelay);
+    m_fetchTimer.spawn(arc::sleep(Duration::fromSecsF32(fetchDelay)), [this] { this->fetchNext(); });
 }
 
 void LogView::getUserInfoFinished(GJUserScore* score) {
@@ -208,6 +211,8 @@ void LogView::getUserInfoFinished(GJUserScore* score) {
     history::refresh(score);
     this->afterFetch();
 }
+
+void LogView::userInfoChanged(GJUserScore*) {}
 
 void LogView::getUserInfoFailed(int) {
     this->afterFetch();
@@ -260,7 +265,7 @@ CCNode* LogView::createCell(Entry const& entry, float width, bool odd) {
 
     auto nameLabel = Label::create(entry.name, "goldFont.fnt");
     nameLabel->setScale(.6f);
-    auto name = CCMenuItemExt::createSpriteExtra(nameLabel, [accountID = entry.accountID](auto) {
+    auto name = Button::createWithNode(nameLabel, [accountID = entry.accountID](Button*) {
         if (accountID > 0) { ProfilePage::create(accountID, false)->show(); }
     });
     auto nameMenu = CCMenu::create();
@@ -300,7 +305,7 @@ CCNode* LogView::createCell(Entry const& entry, float width, bool odd) {
         if (!sprite) { return; }
         limitNodeSize(sprite, { rowHeight * .7f, rowHeight * .7f }, 1.f, .1f);
         if (!lit) { sprite->setOpacity(120); }
-        buttons->addChild(CCMenuItemExt::createSpriteExtra(sprite, [onClick = std::move(onClick)](auto) mutable { onClick(); }));
+        buttons->addChild(Button::createWithNode(sprite, [onClick = std::move(onClick)](Button*) mutable { onClick(); }));
     };
 
     std::string frame;

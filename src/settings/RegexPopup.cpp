@@ -93,21 +93,21 @@ bool RegexPopup::init(std::string title, std::string example, std::vector<std::s
     column->updateLayout();
     m_mainLayer->addChildAtPosition(column, Anchor::Center);
 
-    auto buttons = CCMenu::create();
+    auto buttons = CCNode::create();
     buttons->setID("buttons"_spr);
     buttons->setContentSize({ m_size.width * .6f, 40.f });
     buttons->setLayout(RowLayout::create()
         ->setAxisAlignment(AxisAlignment::Center)
         ->setGap(10.f)
         ->setAutoScale(false));
-    auto add = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("Add"), [this](auto) {
+    auto add = Button::createWithNode(ButtonSprite::create("Add"), [this](Button*) {
         m_lines.push_back("");
         this->rebuild(true);
     });
     add->setID("add-button"_spr);
     buttons->addChild(add);
 
-    auto ok = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("OK"), [this](auto) {
+    auto ok = Button::createWithNode(ButtonSprite::create("OK"), [this](Button*) {
         this->onClose(nullptr);
     });
     ok->setID("ok-button"_spr);
@@ -115,7 +115,7 @@ bool RegexPopup::init(std::string title, std::string example, std::vector<std::s
     buttons->updateLayout();
     m_mainLayer->addChildAtPosition(buttons, Anchor::Bottom, { 0.f, 25.f });
 
-    auto info = CCMenuItemExt::createSpriteExtra(CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png"), [](auto) {
+    auto info = Button::createWithSpriteFrameName("GJ_infoIcon_001.png", [](Button*) {
         FLAlertLayer::create(
             "Regex Cheat Sheet",
             "<cg>a|b</c> means a or b\n"
@@ -170,18 +170,16 @@ void RegexPopup::rebuild(bool toBottom) {
         row->addChild(icon);
 
         auto trash = CCSprite::createWithSpriteFrameName("GJ_trashBtn_001.png");
-        limitNodeSize(trash, { 22.f, 22.f }, 1.f, .1f);
-        auto menu = CCMenu::create();
-        menu->setID("trash-menu"_spr);
-        menu->setContentSize({ 26.f, 26.f });
-        menu->addChildAtPosition(CCMenuItemExt::createSpriteExtra(trash, [this, i](auto) {
+        limitNodeSize(trash, { 26.f, 26.f }, 1.f, .1f);
+        auto remove = Button::createWithNode(trash, [this, i](Button*) {
             queueInMainThread([self = Ref<RegexPopup>(this), i] {
                 self->m_lines.erase(self->m_lines.begin() + i);
                 self->rebuild();
                 self->changed();
             });
-        }), Anchor::Center);
-        row->addChild(menu);
+        });
+        remove->setID("trash-button"_spr);
+        row->addChild(remove);
 
         row->updateLayout();
         content->addChild(row);
@@ -194,6 +192,9 @@ void RegexPopup::rebuild(bool toBottom) {
         m_scroll->scrollToTop();
     }
     this->updateMarks();
+
+    // the popup's touch blocker eats the new buttons otherwise
+    handleTouchPriority(this);
 }
 
 void RegexPopup::updateMarks() {

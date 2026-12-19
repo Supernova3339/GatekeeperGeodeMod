@@ -77,6 +77,8 @@ void RegexSettingNode::updateState(CCNode* invoker) {
     m_row->updateLayout();
 }
 
+std::string const& RegexSetting::getExample() const { return m_example; }
+
 RegexSettingNode* RegexSettingNode::create(std::shared_ptr<RegexSetting> setting, float width) {
     auto ret = new RegexSettingNode();
     if (ret->init(setting, width)) {

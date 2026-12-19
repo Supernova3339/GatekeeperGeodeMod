@@ -13,18 +13,16 @@ constexpr auto flags = std::regex::ECMAScript | std::regex::icase;
 // set max length to reduce hanging when processing regex
 constexpr size_t maxInput = 500;
 
-enum class Outcome { Empty, Hit, Miss };
+using filter::Cache;
+using filter::Outcome;
 
-struct Cache {
-    filter::Patterns patterns;
-    std::vector<std::string> sources;
-};
-
-static Outcome check(char const* key, Cache& cache, std::string const& name, std::string const& message, std::string& hit) {
+static std::vector<std::string> sourcesOf(char const* key) {
     auto setting = geode::cast::typeinfo_pointer_cast<RegexSetting>(Mod::get()->getSetting(key));
-    if (!setting) { return Outcome::Empty; }
+    if (!setting) { return {}; }
+    return setting->getValue();
+}
 
-    auto sources = setting->getValue();
+static Outcome check(std::vector<std::string> const& sources, Cache& cache, std::string const& name, std::string const& message, std::string& hit) {
     if (sources.empty()) { return Outcome::Empty; }
 
     if (sources != cache.sources) {
@@ -87,22 +85,34 @@ std::optional<std::string> filter::Patterns::find(std::string const& text) const
     return std::nullopt;
 }
 
-filter::Decision filter::judge(std::string const& name, std::string const& message) {
+filter::Rules filter::snapshot() {
+    return {
+        .enabled = prefs::get<"filters-enabled", bool>(),
+        .skip = sourcesOf("skip-patterns"),
+        .accept = sourcesOf("accept-patterns"),
+        .deny = sourcesOf("deny-patterns"),
+        .acceptMiss = prefs::get<"accept-miss", std::string>(),
+        .noMessage = prefs::get<"no-message", std::string>(),
+        .withMessage = prefs::get<"with-message", std::string>(),
+    };
+}
+
+filter::Decision filter::judge(Rules const& rules, std::string const& name, std::string const& message) {
     static Cache skip;
     static Cache accept;
     static Cache deny;
 
-    if (prefs::get<"filters-enabled", bool>()) {
+    if (rules.enabled) {
         std::string hit;
-        if (check("skip-patterns", skip, name, message, hit) == Outcome::Hit) { return { Verdict::Skip, "" }; }
-        if (check("deny-patterns", deny, name, message, hit) == Outcome::Hit) {
+        if (check(rules.skip, skip, name, message, hit) == Outcome::Hit) { return { Verdict::Skip, "" }; }
+        if (check(rules.deny, deny, name, message, hit) == Outcome::Hit) {
             return { Verdict::Deny, fmt::format("It matched your <cr>deny</c> list: {}", quoted(hit)), true };
         }
 
-        switch (check("accept-patterns", accept, name, message, hit)) {
+        switch (check(rules.accept, accept, name, message, hit)) {
             case Outcome::Hit: return { Verdict::Accept, fmt::format("It matched your <cg>accept</c> list: {}", quoted(hit)), true };
             case Outcome::Miss: {
-                bool denyMiss = prefs::get<"accept-miss", std::string>() == "Deny";
+                bool denyMiss = rules.acceptMiss == "Deny";
                 return {
                     denyMiss ? Verdict::Deny : Verdict::Skip,
                     denyMiss ? "It didn't match your <cg>accept</c> list, and you told it to <cr>deny</c> those." : "",
@@ -114,7 +124,7 @@ filter::Decision filter::judge(std::string const& name, std::string const& messa
     }
 
     bool empty = message.empty();
-    auto const& mode = empty ? prefs::get<"no-message", std::string>() : prefs::get<"with-message", std::string>();
+    auto const& mode = empty ? rules.noMessage : rules.withMessage;
     auto which = empty ? "without a message" : "with a message";
     if (mode == "Skip") { return { Verdict::Skip, "" }; }
     if (mode == "Deny") { return { Verdict::Deny, fmt::format("Your settings deny requests <cy>{}</c>.", which) }; }

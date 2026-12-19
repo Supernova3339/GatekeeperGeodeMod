@@ -20,6 +20,13 @@ static void collectSprites(CCNode* node, std::vector<CCSprite*>& out) {
     for (auto child : CCArrayExt<CCNode*>(node->getChildren())) { collectSprites(child, out); }
 }
 
+sidebar::Looks::operator bool() const { return holder != nullptr; }
+
+void sidebar::Looks::setLit(bool lit) const {
+    on->setVisible(lit);
+    off->setVisible(!lit);
+}
+
 sidebar::Looks sidebar::createLooks(std::string const& frame) {
     auto on = CCSprite::createWithSpriteFrameName(frame.c_str());
     auto off = CCSpriteGrayscale::createWithSpriteFrameName(frame.c_str());

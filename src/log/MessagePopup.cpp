@@ -27,7 +27,7 @@ bool MessagePopup::init(std::string text, int accountID) {
     area->setMaxWidth(m_size.width * .85f);
     m_mainLayer->addChildAtPosition(area, Anchor::Center);
 
-    auto ok = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("OK"), [this](auto) {
+    auto ok = Button::createWithNode(ButtonSprite::create("OK"), [this](Button*) {
         this->onClose(nullptr);
     });
     ok->setID("ok-button"_spr);
@@ -42,7 +42,7 @@ bool MessagePopup::init(std::string text, int accountID) {
     }
     limitNodeSize(flag, { flagSize, flagSize }, 1.f, .1f);
 
-    auto report = CCMenuItemExt::createSpriteExtra(flag, [accountID](auto) {
+    auto report = Button::createWithNode(flag, [accountID](Button*) {
         auto score = GameLevelManager::get()->userInfoForAccountID(accountID);
         if (!score) {
             notify::toast("Still sniffing out that player, try again!", NotificationIcon::Warning, 1.5f);
