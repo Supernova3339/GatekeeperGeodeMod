@@ -8,6 +8,9 @@
 #include "prefs.hpp"
 
 using namespace geode::prelude;
+
+namespace gatekeeper {
+
 using history::Entry;
 
 constexpr size_t maxEntries = 100;
@@ -166,4 +169,6 @@ void history::add(Entry entry) {
 
 void history::clear() {
     Mod::get()->setSavedValue(prefs::saved::history, std::vector<Entry>());
+}
+
 }

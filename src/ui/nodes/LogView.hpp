@@ -2,10 +2,13 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Label.hpp>
+#include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
-#include "../core/delay.hpp"
-#include "../data/history.hpp"
 
+#include "../../data/history.hpp"
+#include "../../utils/utils.hpp"
+
+namespace gatekeeper::ui {
 class LogView final : public cocos2d::CCNode, public UserInfoDelegate {
     std::vector<history::Entry> m_entries;
     std::string m_filter;
@@ -19,8 +22,8 @@ class LogView final : public cocos2d::CCNode, public UserInfoDelegate {
     bool m_fetching = false;
     bool m_blocking = false;
     size_t m_answered = 0;
-    delay::Timer m_fetchTimer;
-    delay::Timer m_giveUpTimer;
+    gatekeeper::utils::Timer m_fetchTimer;
+    gatekeeper::utils::Timer m_giveUpTimer;
 
     bool init(cocos2d::CCSize size);
     void rebuild();
@@ -50,3 +53,11 @@ public:
     void onLoading(geode::Function<void(bool)> callback);
     bool isLoading() const;
 };
+
+class MessagePopup final : public geode::Popup {
+    bool init(std::string text, int accountID);
+
+public:
+    static MessagePopup* create(std::string text, int accountID);
+};
+}

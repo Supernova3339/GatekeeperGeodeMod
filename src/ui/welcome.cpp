@@ -1,13 +1,28 @@
-#include "welcome.hpp"
+#include "ui.hpp"
 
+#include "../core/AutoAccept.hpp"
 #include "../data/prefs.hpp"
-#include "../ui/notify.hpp"
-#include "Counter.hpp"
-#include "accept.hpp"
 
 using namespace geode::prelude;
 
+namespace gatekeeper::ui {
+
 static bool asked = false;
+
+// if we have no requests, it is safe to skip the welcome pop-up!
+class Counter final : public UserInfoDelegate {
+public:
+    void ask(Function<void(int)> done);
+
+    void getUserInfoFinished(GJUserScore* score) override;
+    void getUserInfoFailed(int id) override;
+    void userInfoChanged(GJUserScore*) override;
+
+private:
+    Function<void(int)> m_done;
+
+    void detach();
+};
 
 struct Pal {
     int accountID;
@@ -55,12 +70,12 @@ static void warn() {
             Mod::get()->setSavedValue(prefs::saved::welcomed, true);
 
             if (process) {
-                auto_accept::start();
+                AutoAccept::get()->start();
                 return;
             }
 
             Mod::get()->setSavedValue(prefs::saved::enabled, false);
-            notify::toast("The current pending queue was <cr>skipped</c>, this can only happen once so please configure mod settings before closing the game!", NotificationIcon::None, 2.f);
+            ui::showToast("The current pending queue was <cr>skipped</c>, this can only happen once so please configure mod settings before closing the game!", NotificationIcon::None, 2.f);
         }
     );
 }
@@ -81,7 +96,7 @@ static void hello(Pal const& pal, bool pending) {
     );
 }
 
-void welcome::maybeShow() {
+void showWelcome() {
     if (asked || prefs::welcomed() || prefs::logOnly()) { return; }
     if (GJAccountManager::get()->m_accountID <= 0) { return; }
     asked = true;
@@ -106,4 +121,34 @@ void welcome::maybeShow() {
         // if user has no requests, mark pop-up as shown
         Mod::get()->setSavedValue(prefs::saved::welcomed, true);
     });
+}
+
+void Counter::ask(Function<void(int)> done) {
+    m_done = std::move(done);
+
+    auto glm = GameLevelManager::get();
+    glm->m_userInfoDelegate = this;
+    glm->getGJUserInfo(GJAccountManager::get()->m_accountID);
+}
+
+void Counter::detach() {
+    auto glm = GameLevelManager::get();
+    if (glm->m_userInfoDelegate == this) { glm->m_userInfoDelegate = nullptr; }
+}
+
+void Counter::getUserInfoFinished(GJUserScore* score) {
+    if (score->m_accountID != GJAccountManager::get()->m_accountID) { return; }
+    this->detach();
+
+    if (auto done = std::move(m_done)) { done(score->m_friendReqCount); }
+}
+
+void Counter::getUserInfoFailed(int) {
+    this->detach();
+
+    if (auto done = std::move(m_done)) { done(-1); }
+}
+
+void Counter::userInfoChanged(GJUserScore*) {}
+
 }

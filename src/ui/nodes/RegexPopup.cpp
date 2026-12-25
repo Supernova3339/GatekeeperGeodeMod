@@ -2,10 +2,12 @@
 
 #include <Geode/ui/TextInput.hpp>
 
-#include "../core/filter.hpp"
-#include "../ui/palette.hpp"
+#include "../../core/filter.hpp"
+#include "../ui.hpp"
 
 using namespace geode::prelude;
+
+namespace gatekeeper::ui {
 
 constexpr float rowHeight = 32.f;
 
@@ -99,6 +101,7 @@ bool RegexPopup::init(std::string title, std::string example, std::vector<std::s
     buttons->setLayout(RowLayout::create()
         ->setAxisAlignment(AxisAlignment::Center)
         ->setGap(10.f)
+        ->setAutoGrowAxis(0.f)
         ->setAutoScale(false));
     auto add = Button::createWithNode(ButtonSprite::create("Add"), [this](Button*) {
         m_lines.push_back("");
@@ -113,7 +116,7 @@ bool RegexPopup::init(std::string title, std::string example, std::vector<std::s
     ok->setID("ok-button"_spr);
     buttons->addChild(ok);
     buttons->updateLayout();
-    m_mainLayer->addChildAtPosition(buttons, Anchor::Bottom, { 0.f, 25.f });
+    m_mainLayer->addChildAtPosition(buttons, Anchor::Bottom, { 0.f, 15.f });
 
     auto info = Button::createWithSpriteFrameName("GJ_infoIcon_001.png", [](Button*) {
         FLAlertLayer::create(
@@ -218,16 +221,16 @@ void RegexPopup::updateMarks() {
 
     if (broken > 0) {
         m_summary->setText(fmt::format("{} broken, sowwy!", broken));
-        m_summary->setColor(palette::error);
+        m_summary->setColor(ui::colors::s_error);
     } else if (!testing) {
         m_summary->setText(total == 0 ? "Nothing to try yet :3" : "Type something in the box to try them!");
-        m_summary->setColor(palette::muted);
+        m_summary->setColor(ui::colors::s_muted);
     } else if (hits > 0) {
         m_summary->setText(fmt::format("Caught by {} of {}!", hits, total));
-        m_summary->setColor(palette::success);
+        m_summary->setColor(ui::colors::s_success);
     } else {
         m_summary->setText("Nothing catches that");
-        m_summary->setColor(palette::warning);
+        m_summary->setColor(ui::colors::s_warning);
     }
 }
 
@@ -238,4 +241,6 @@ void RegexPopup::changed() {
         if (!line.empty()) { lines.push_back(std::move(line)); }
     }
     m_onChange(std::move(lines));
+}
+
 }

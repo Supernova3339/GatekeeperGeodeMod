@@ -3,7 +3,7 @@
 #include <Geode/Geode.hpp>
 #include <unordered_set>
 
-namespace history {
+namespace gatekeeper::history {
 struct Entry {
     std::string name;
     bool hadMessage = false;
@@ -28,8 +28,8 @@ struct Entry {
 }
 
 template <>
-struct matjson::Serialize<history::Entry> {
-    static matjson::Value toJson(history::Entry const& value) {
+struct matjson::Serialize<gatekeeper::history::Entry> {
+    static matjson::Value toJson(gatekeeper::history::Entry const& value) {
         return matjson::makeObject({
             { "name", value.name },
             { "message", value.hadMessage },
@@ -50,8 +50,8 @@ struct matjson::Serialize<history::Entry> {
         });
     }
 
-    static geode::Result<history::Entry> fromJson(matjson::Value const& value) {
-        return geode::Ok(history::Entry {
+    static geode::Result<gatekeeper::history::Entry> fromJson(matjson::Value const& value) {
+        return geode::Ok(gatekeeper::history::Entry {
             .name = value["name"].asString().unwrapOr("Unknown"),
             .hadMessage = value["message"].asBool().unwrapOr(false),
             .message = value["text"].asString().unwrapOr(""),
@@ -72,7 +72,7 @@ struct matjson::Serialize<history::Entry> {
     }
 };
 
-namespace history {
+namespace gatekeeper::history {
 [[nodiscard]] std::vector<Entry> load();
 
 void add(Entry entry);

@@ -2,7 +2,7 @@
 
 #include <Geode/Geode.hpp>
 
-namespace api {
+namespace gatekeeper::api {
 struct Question {
     int accountID;
     int requestID;

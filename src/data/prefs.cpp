@@ -2,6 +2,8 @@
 
 using namespace geode::prelude;
 
+namespace gatekeeper {
+
 std::optional<int64_t> prefs::pollMinutes() {
     if (!get<"poll-enabled", bool>()) { return std::nullopt; }
     return get<"poll-minutes", int64_t>();
@@ -33,4 +35,6 @@ bool prefs::welcomed() {
 
 bool prefs::automatic() {
     return autoEnabled() && welcomed() && !logOnly();
+}
+
 }

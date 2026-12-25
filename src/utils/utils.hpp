@@ -1,8 +1,20 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
+#include <asp/time/Instant.hpp>
 
-namespace delay {
+#include <deque>
+
+namespace gatekeeper::utils {
+class SpamGuard {
+    static constexpr size_t maxHits = 3;
+
+    std::deque<asp::time::Instant> m_hits;
+
+public:
+    bool tooFast();
+};
+
 class Timer {
 public:
     Timer() = default;

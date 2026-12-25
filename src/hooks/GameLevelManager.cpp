@@ -2,10 +2,11 @@
 
 #include <ctime>
 
-#include "../core/accept.hpp"
+#include "../core/AutoAccept.hpp"
 #include "../data/history.hpp"
 
 using namespace geode::prelude;
+using namespace gatekeeper;
 
 static void confirm(char const* what, std::string const& response, std::string const& tag, int& checked) {
     if (checked >= 3) { return; }
@@ -29,8 +30,8 @@ class $modify(AcceptCheckManager, GameLevelManager) {
         bool started = GameLevelManager::acceptFriendRequest(accountID, requestID);
         if (!started) { return started; }
 
-        auto_accept::markStale();
-        if (auto_accept::isCalling()) { return started; }
+        AutoAccept::markStale();
+        if (AutoAccept::get()->isCalling()) { return started; }
 
         auto score = this->userInfoForAccountID(accountID);
         entry.name = score ? std::string(score->m_userName) : fmt::format("Account {}", accountID);

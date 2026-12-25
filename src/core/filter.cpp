@@ -5,9 +5,11 @@
 #include <algorithm>
 
 #include "../data/prefs.hpp"
-#include "../settings/RegexSetting.hpp"
+#include "../settings/settings.hpp"
 
 using namespace geode::prelude;
+
+namespace gatekeeper {
 
 constexpr auto flags = std::regex::ECMAScript | std::regex::icase;
 // set max length to reduce hanging when processing regex
@@ -129,4 +131,6 @@ filter::Decision filter::judge(Rules const& rules, std::string const& name, std:
     if (mode == "Skip") { return { Verdict::Skip, "" }; }
     if (mode == "Deny") { return { Verdict::Deny, fmt::format("Your settings deny requests <cy>{}</c>.", which) }; }
     return { Verdict::Accept, fmt::format("Your settings accept requests <cy>{}</c>.", which) };
+}
+
 }

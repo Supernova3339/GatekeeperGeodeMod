@@ -7,6 +7,8 @@
 
 using namespace geode::prelude;
 
+namespace gatekeeper {
+
 static async::TaskHolder<web::WebResponse> request;
 
 static api::Answer parse(std::string const& body) {
@@ -50,4 +52,6 @@ void api::ask(Question question, Function<void(Answer)> done) {
 
 void api::reset() {
     request.cancel();
+}
+
 }

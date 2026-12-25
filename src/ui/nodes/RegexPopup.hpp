@@ -4,6 +4,7 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 
+namespace gatekeeper::ui {
 class RegexPopup final : public geode::Popup {
     std::vector<std::string> m_lines;
     std::vector<cocos2d::CCSprite*> m_icons;
@@ -22,3 +23,4 @@ class RegexPopup final : public geode::Popup {
 public:
     static RegexPopup* create(std::string title, std::string example, std::vector<std::string> lines, geode::Function<void(std::vector<std::string>)> onChange);
 };
+}

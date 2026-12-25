@@ -6,10 +6,12 @@
 #include <utility>
 
 #include "../data/prefs.hpp"
-#include "accept.hpp"
 #include "filter.hpp"
 
 using namespace geode::prelude;
+
+namespace gatekeeper {
+
 using history::Entry;
 
 // 2.5s between requests so we don't get ratelimited - thanks dankmeme!
@@ -186,7 +188,7 @@ void AutoAccept::handleNext() {
         entry.time = static_cast<int64_t>(std::time(nullptr));
         entry.denied = request.deny;
         history::add(std::move(entry));
-        auto_accept::markStale();
+        AutoAccept::markStale();
     }
 
     this->advance(requestDelay);
@@ -251,7 +253,7 @@ void AutoAccept::getUserInfoFailed(int id) {
 void AutoAccept::userInfoChanged(GJUserScore*) {}
 
 void AutoAccept::setupPageInfo(std::string info, char const*) {
-    m_total = auto_accept::totalFromPageInfo(info, 0);
+    m_total = AutoAccept::totalFromPageInfo(info, 0);
 }
 
 void AutoAccept::loadFRequestsFinished(CCArray* scores, char const*) {
@@ -317,3 +319,20 @@ void AutoAccept::loadFRequestsFailed(char const*, GJErrorCode code) {
 }
 
 void AutoAccept::forceReloadRequests(bool) {}
+
+static bool profileStale = false;
+static bool inboxStale = false;
+
+void AutoAccept::markStale() {
+    profileStale = true;
+    inboxStale = true;
+}
+
+bool AutoAccept::takeProfileStale() { return std::exchange(profileStale, false); }
+bool AutoAccept::takeInboxStale() { return std::exchange(inboxStale, false); }
+
+int AutoAccept::totalFromPageInfo(std::string const& info, int fallback) {
+    return numFromString<int>(info.substr(0, info.find(':'))).unwrapOr(fallback);
+}
+
+}

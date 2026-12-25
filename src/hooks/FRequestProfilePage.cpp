@@ -1,22 +1,24 @@
 #include <Geode/modify/FRequestProfilePage.hpp>
-#include "../core/accept.hpp"
+#include <Geode/modify/InfoAlertButton.hpp>
+
+#include "../core/AutoAccept.hpp"
 #include "../data/history.hpp"
 #include "../data/prefs.hpp"
-#include "../log/LogView.hpp"
-#include "../ui/notify.hpp"
-#include "../ui/sidebar.hpp"
-#include "../ui/spam.hpp"
+#include "../ui/nodes/LogView.hpp"
+#include "../ui/ui.hpp"
+#include "../utils/utils.hpp"
 
 using namespace geode::prelude;
+using namespace gatekeeper;
 
-static spam::Guard refreshes;
+static gatekeeper::utils::SpamGuard refreshes;
 
 class $modify(AutoRequestsPage, FRequestProfilePage) {
     struct Fields {
-        sidebar::Looks looks;
-        sidebar::Looks logLooks;
+        ui::SidebarLooks looks;
+        ui::SidebarLooks logLooks;
         int total = -1;
-        Ref<LogView> view;
+        Ref<ui::LogView> view;
         Ref<LoadingCircle> circle;
         bool loading = false;
         CCObject* refreshListener = nullptr;
@@ -45,7 +47,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
         FRequestProfilePage::setupPageInfo(info, key);
 
         if (m_sent || !m_query.empty()) { return; }
-        this->setTotal(auto_accept::totalFromPageInfo(info, -1));
+        this->setTotal(AutoAccept::totalFromPageInfo(info, -1));
     }
 
     void loadFRequestsFailed(char const* key, GJErrorCode code) {
@@ -70,8 +72,8 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
             return;
         }
 
-        if (auto_accept::isRunning()) {
-            notify::toast("Already handling friend requests", NotificationIcon::Warning);
+        if (AutoAccept::get()->isRunning()) {
+            ui::showToast("Already handling friend requests", NotificationIcon::Warning);
             return;
         }
 
@@ -80,7 +82,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
             "Go through all your <cy>pending requests</c>?\n<cy>Your settings will decide who gets through the</c> <cr>Gatekeeper</c>",
             "Cancel", "Go",
             [](FLAlertLayer*, bool go) {
-                if (go) { auto_accept::start(); }
+                if (go) { AutoAccept::get()->start(); }
             }
         );
     }
@@ -116,7 +118,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
 
     void grayOutSelectedTab() {
         auto id = m_ignored ? "ignored-button" : (m_sent ? "sent-button" : "inbox-button");
-        if (auto tab = this->getChildByIDRecursive(id)) { m_fields->overlays = sidebar::grayCopies(tab); }
+        if (auto tab = this->getChildByIDRecursive(id)) { m_fields->overlays = ui::createGrayCopies(tab); }
     }
 
     void makeTrash() {
@@ -167,7 +169,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
     void enterLog() {
         if (!m_listLayer) { return; }
 
-        auto view = LogView::create(m_listLayer->getContentSize());
+        auto view = ui::LogView::create(m_listLayer->getContentSize());
         if (!view) { return; }
         m_fields->view = view;
         this->setLogInfo(true);
@@ -315,7 +317,7 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
             m_refreshButton->setTarget(this, menu_selector(AutoRequestsPage::onRefresh));
         }
 
-        if (auto_accept::takeInboxStale() && m_fields->refreshListener && m_fields->refreshSelector) {
+        if (AutoAccept::takeInboxStale() && m_fields->refreshListener && m_fields->refreshSelector) {
             // wait a tick, the page is still starting its own load
             this->runAction(CCSequence::create(
                 CCDelayTime::create(0.1f),
@@ -332,26 +334,47 @@ class $modify(AutoRequestsPage, FRequestProfilePage) {
             item->setTarget(this, menu_selector(AutoRequestsPage::onTab));
         }
 
-        auto logLooks = sidebar::createLooks("logBtn.png"_spr);
+        auto logLooks = ui::SidebarLooks::fromFrame("logBtn.png"_spr);
         if (!logLooks) { return true; }
         logLooks.setLit(false);
         m_fields->logLooks = logLooks;
 
-        sidebar::addButton(this, logLooks.holder, "log-button"_spr, [this](Button*) {
+        ui::addSidebarButton(this, logLooks.holder, "log-button"_spr, [this](Button*) {
             if (!m_fields->view) { this->enterLog(); }
         });
 
         if (prefs::logOnly()) { return true; }
 
-        auto looks = sidebar::createLooks("autoBtn.png"_spr);
+        auto looks = ui::SidebarLooks::fromFrame("autoBtn.png"_spr);
         if (!looks) { return true; }
         looks.setLit(m_fields->total > 0);
         m_fields->looks = looks;
 
-        sidebar::addButton(this, looks.holder, "auto-accept-button"_spr, [this](Button*) {
+        ui::addSidebarButton(this, looks.holder, "auto-accept-button"_spr, [this](Button*) {
             this->onAcceptAll();
         });
 
         return true;
+    }
+};
+
+// modify FRequestProfilePage's info pop so it shows different info on Request Log page
+class $modify(LogInfoButton, InfoAlertButton) {
+    void activate() override {
+        auto custom = typeinfo_cast<CCBool*>(this->getUserObject("custom-info"_spr));
+        if (!custom || !custom->getValue()) { return InfoAlertButton::activate(); }
+
+        FLAlertLayer::create(
+            nullptr,
+            "Request Log",
+            "Every request that got dealt with, <cy>newest first</c>.\n"
+            "The mod did these for you, tap an icon to see why! :3\n"
+            "<cb>Bot</c> is your settings, the <cg>funnel</c> is a regex list, the <cy>globe</c> is for if it was handled by your API.\n"
+            "The <cr>trash</c> in the bottom left clears the current <cp>Request Log</c> activity.\n"
+            "The <cj>envelope</c> shows what they have wrote for their message!",
+            "OK",
+            nullptr,
+            420.f
+        )->show();
     }
 };

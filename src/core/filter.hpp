@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace filter {
+namespace gatekeeper::filter {
 [[nodiscard]] std::optional<std::string> problem(std::string const& source);
 
 [[nodiscard]] bool matches(std::string const& source, std::string const& text);

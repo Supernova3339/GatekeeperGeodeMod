@@ -3,12 +3,14 @@
 #include <Geode/Geode.hpp>
 #include <fryy_55.amber/classes/QuickNotification.hpp>
 
+#include <string>
 #include <vector>
 
 #include "../data/history.hpp"
+#include "../utils/utils.hpp"
 #include "api.hpp"
-#include "delay.hpp"
 
+namespace gatekeeper {
 class AutoAccept final : public UserInfoDelegate, public FriendRequestDelegate {
 public:
     struct Request {
@@ -23,6 +25,12 @@ public:
     bool isCalling() const;
     void start();
     void stop();
+
+    // this is a disgusting hack from yours truly :3
+    static void markStale();
+    [[nodiscard]] static bool takeProfileStale();
+    [[nodiscard]] static bool takeInboxStale();
+    [[nodiscard]] static int totalFromPageInfo(std::string const& info, int fallback);
 
     void getUserInfoFinished(GJUserScore* score) override;
     void getUserInfoFailed(int id) override;
@@ -49,8 +57,8 @@ private:
     bool m_calling = false;
     // use amber as we don't need a queue for notifications
     geode::Ref<amber::QuickNotification> m_progress;
-    delay::Timer m_timer;
-    delay::Timer m_poll;
+    gatekeeper::utils::Timer m_timer;
+    gatekeeper::utils::Timer m_poll;
     int m_batch = 0;
 
     AutoAccept();
@@ -66,3 +74,4 @@ private:
     void advance(float delay);
     void handleNext();
 };
+}

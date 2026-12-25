@@ -5,13 +5,14 @@
 #include <ctime>
 #include <unordered_set>
 
-
-#include "../core/accept.hpp"
-#include "../data/prefs.hpp"
-#include "../ui/palette.hpp"
-#include "MessagePopup.hpp"
+#include "../../core/AutoAccept.hpp"
+#include "../../data/prefs.hpp"
+#include "../ui.hpp"
 
 using namespace geode::prelude;
+
+namespace gatekeeper::ui {
+
 using history::Entry;
 
 constexpr float rowHeight = 40.f;
@@ -163,7 +164,7 @@ void LogView::updateLoading() {
 }
 
 void LogView::fetchNext() {
-    if (m_queue.empty() || auto_accept::isRunning()) {
+    if (m_queue.empty() || AutoAccept::get()->isRunning()) {
         m_queue.clear();
         m_fetching = false;
         this->updateLoading();
@@ -328,7 +329,7 @@ CCNode* LogView::createCell(Entry const& entry, float width, bool odd) {
 
     auto status = Label::create(entry.denied ? "Denied" : "Accepted", "bigFont.fnt");
     status->setScale(.35f);
-    status->setColor(entry.denied ? palette::denied : palette::accepted);
+    status->setColor(entry.denied ? ui::colors::s_denied : ui::colors::s_accepted);
     buttons->addChild(status);
 
     addButton("accountBtn_messages_001.png", entry.hadMessage, [entry] {
@@ -380,4 +381,58 @@ std::string LogView::label() const {
         return fmt::format("{} accepted, {} denied", m_entries.size() - denied, denied);
     }
     return fmt::format("Found: {} / {}", m_shown, m_entries.size());
+}
+
+constexpr float flagSize = 30.f;
+
+MessagePopup* MessagePopup::create(std::string text, int accountID) {
+    auto ret = new MessagePopup();
+    if (ret->init(std::move(text), accountID)) {
+        ret->autorelease();
+        return ret;
+    }
+    delete ret;
+    return nullptr;
+}
+
+bool MessagePopup::init(std::string text, int accountID) {
+    if (!Popup::init(CCSize { 340.f, 190.f })) { return false; }
+    this->setID("message-popup"_spr);
+    this->setTitle("Message");
+
+    auto area = Label::createRich(std::move(text), "chatFont.fnt");
+    area->setID("message-label"_spr);
+    area->setAlignment(Label::Alignment::Center);
+    area->setMaxWidth(m_size.width * .85f);
+    m_mainLayer->addChildAtPosition(area, Anchor::Center);
+
+    auto ok = Button::createWithNode(ButtonSprite::create("OK"), [this](Button*) {
+        this->onClose(nullptr);
+    });
+    ok->setID("ok-button"_spr);
+    m_buttonMenu->addChildAtPosition(ok, Anchor::Bottom, { 0.f, ok->getContentHeight() });
+
+    if (accountID <= 0) { return true; }
+
+    auto flag = CCSprite::createWithSpriteFrameName("GJ_reportBtn_001.png");
+    if (!flag) {
+        log::warn("couldn't find the report button sprite, no report button");
+        return true;
+    }
+    limitNodeSize(flag, { flagSize, flagSize }, 1.f, .1f);
+
+    auto report = Button::createWithNode(flag, [accountID](Button*) {
+        auto score = GameLevelManager::get()->userInfoForAccountID(accountID);
+        if (!score) {
+            ui::showToast("Still sniffing out that player, try again!", NotificationIcon::Warning, 1.5f);
+            return;
+        }
+        ReportPopup::createForUser(score)->show();
+    });
+
+    m_buttonMenu->addChildAtPosition(report, Anchor::BottomLeft, ccp(report->getContentWidth() * .3f, report->getContentHeight() * .3f));
+
+    return true;
+}
+
 }

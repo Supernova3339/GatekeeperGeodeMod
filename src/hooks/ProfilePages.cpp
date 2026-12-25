@@ -1,18 +1,28 @@
 #include <Geode/modify/FriendsProfilePage.hpp>
+#include <Geode/modify/ProfilePage.hpp>
 
-#include "../core/accept.hpp"
+#include "../core/AutoAccept.hpp"
 #include "../data/prefs.hpp"
-#include "../ui/notify.hpp"
-#include "../ui/sidebar.hpp"
-#include "../ui/spam.hpp"
+#include "../ui/ui.hpp"
+#include "../utils/utils.hpp"
 
 using namespace geode::prelude;
+using namespace gatekeeper;
 
-static spam::Guard toggles;
+class $modify(AutoProfilePage, ProfilePage) {
+    void loadPageFromUserInfo(GJUserScore* score) {
+        ProfilePage::loadPageFromUserInfo(score);
+
+        if (!m_ownProfile || !AutoAccept::takeProfileStale()) { return; }
+        this->onUpdate(nullptr);
+    }
+};
+
+static gatekeeper::utils::SpamGuard toggles;
 
 class $modify(AutoFriendsPage, FriendsProfilePage) {
     struct Fields {
-        sidebar::Looks looks;
+        ui::SidebarLooks looks;
     };
 
     void onAutoAccept() {
@@ -24,21 +34,21 @@ class $modify(AutoFriendsPage, FriendsProfilePage) {
         bool enabled = !prefs::autoEnabled();
         Mod::get()->setSavedValue(prefs::saved::enabled, enabled);
         m_fields->looks.setLit(enabled);
-        notify::toast(enabled ? "<cb>Autopilot</c> is <cg>on</c>!" : "<cb>Autopilot</c> is <cr>off</c>!");
+        ui::showToast(enabled ? "<cb>Autopilot</c> is <cg>on</c>!" : "<cb>Autopilot</c> is <cr>off</c>!");
 
-        if (enabled) { auto_accept::start(); } else { auto_accept::stop(); }
+        if (enabled) { AutoAccept::get()->start(); } else { AutoAccept::get()->stop(); }
     }
 
     bool init(UserListType type) {
         if (!FriendsProfilePage::init(type)) { return false; }
         if (prefs::logOnly()) { return true; }
 
-        auto looks = sidebar::createLooks("autoBtn.png"_spr);
+        auto looks = ui::SidebarLooks::fromFrame("autoBtn.png"_spr);
         if (!looks) { return true; }
         looks.setLit(prefs::autoEnabled());
         m_fields->looks = looks;
 
-        sidebar::addButton(this, looks.holder, "auto-accept-button"_spr, [this](Button*) {
+        ui::addSidebarButton(this, looks.holder, "auto-accept-button"_spr, [this](Button*) {
             this->onAutoAccept();
         });
 

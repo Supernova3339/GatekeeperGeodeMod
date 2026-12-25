@@ -1,4 +1,6 @@
-#include "sidebar.hpp"
+#include "ui.hpp"
+
+#include <fryy_55.amber/classes/QuickNotification.hpp>
 
 using namespace geode::prelude;
 
@@ -20,14 +22,14 @@ static void collectSprites(CCNode* node, std::vector<CCSprite*>& out) {
     for (auto child : CCArrayExt<CCNode*>(node->getChildren())) { collectSprites(child, out); }
 }
 
-sidebar::Looks::operator bool() const { return holder != nullptr; }
+gatekeeper::ui::SidebarLooks::operator bool() const { return holder != nullptr; }
 
-void sidebar::Looks::setLit(bool lit) const {
+void gatekeeper::ui::SidebarLooks::setLit(bool lit) const {
     on->setVisible(lit);
     off->setVisible(!lit);
 }
 
-sidebar::Looks sidebar::createLooks(std::string const& frame) {
+gatekeeper::ui::SidebarLooks gatekeeper::ui::SidebarLooks::fromFrame(std::string const& frame) {
     auto on = CCSprite::createWithSpriteFrameName(frame.c_str());
     auto off = CCSpriteGrayscale::createWithSpriteFrameName(frame.c_str());
     if (!on || !off) {
@@ -49,7 +51,7 @@ sidebar::Looks sidebar::createLooks(std::string const& frame) {
     return { holder, on, off };
 }
 
-void sidebar::addButton(FLAlertLayer* page, CCNode* icon, std::string id, geode::Function<void(Button*)> onClick) {
+void gatekeeper::ui::addSidebarButton(FLAlertLayer* page, CCNode* icon, std::string id, geode::Function<void(Button*)> onClick) {
     auto tabs = page->m_mainLayer->getChildByID("left-menu");
     if (!tabs) {
         log::warn("couldn't find the left menu, not adding the button");
@@ -71,7 +73,7 @@ void sidebar::addButton(FLAlertLayer* page, CCNode* icon, std::string id, geode:
     handleTouchPriority(page);
 }
 
-std::vector<Ref<CCSprite>> sidebar::grayCopies(CCNode* tab) {
+std::vector<Ref<CCSprite>> gatekeeper::ui::createGrayCopies(CCNode* tab) {
     std::vector<CCSprite*> sprites;
     collectSprites(tab, sprites);
 
@@ -93,4 +95,8 @@ std::vector<Ref<CCSprite>> sidebar::grayCopies(CCNode* tab) {
         copies.emplace_back(copy);
     }
     return copies;
+}
+
+void gatekeeper::ui::showToast(geode::ZStringView text, geode::NotificationIcon icon, float time) {
+    if (auto note = amber::QuickNotification::create(text, icon, time)) { note->show(); }
 }

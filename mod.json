@@ -8,7 +8,7 @@
 	},
 	"id": "superdev.help-me-i-have-too-many-friends-and-they-keep-on-coming",
 	"name": "Gatekeeper",
-	"version": "v1.0.0",
+	"version": "v0.1.0-beta.1",
 	"developer": "Supernova3339",
 	"description": "Utiliy for all things friends related.",
 	"tags": [
@@ -42,7 +42,8 @@
 	"settings": {
 		"title-general": {
 			"type": "custom:fryy_55.amber/wide-title",
-			"name": "<cb>General</c>"
+			"name": "<cb>General</c>",
+			"padding": 100.0
 		},
 		"log-only": {
 			"type": "bool",
@@ -90,7 +91,8 @@
 		},
 		"title-net": {
 			"type": "custom:fryy_55.amber/wide-title",
-			"name": "<cb>Networking</c>"
+			"name": "<cb>Networking</c>",
+			"padding": 100.0
 		},
 		"poll-enabled": {
 			"type": "bool",
@@ -198,7 +200,8 @@
 		},
 		"title-debug": {
 			"type": "custom:fryy_55.amber/wide-title",
-			"name": "<cb>Debugging</c>"
+			"name": "<cb>Debugging</c>",
+			"padding": 100.0
 		},
 		"debug-logs": {
 			"type": "bool",

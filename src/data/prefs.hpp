@@ -3,14 +3,14 @@
 #include <Geode/Geode.hpp>
 #include <hiimjasmine00.optional_settings/OptionalSettings.hpp>
 
-namespace prefs::saved {
+namespace gatekeeper::prefs::saved {
 inline constexpr auto enabled = "enabled";
 inline constexpr auto welcomed = "welcomed";
 inline constexpr auto history = "history";
 inline constexpr auto looks = "looks";
 }
 
-namespace prefs {
+namespace gatekeeper::prefs {
 // I need to do this as we are polling!
 template <geode::utils::string::ConstexprString S, typename T>
 [[nodiscard]] inline T const& get() {
